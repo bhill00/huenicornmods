@@ -20,6 +20,7 @@ namespace Huenicorn::Serialization
         {"refreshRate", configData.refreshRate},
         {"restServerPort", configData.restServerPort},
         {"interpolation", configData.interpolation},
+        {"transitionSmoothing", configData.transitionSmoothing},
         {"boundBackendIP", configData.boundBackendIP}
       };
 
@@ -76,6 +77,10 @@ namespace Huenicorn::Serialization
 
       if(jsonConfigData.contains("interpolation")){
         configData.interpolation = jsonConfigData.at("interpolation");
+      }
+
+      if(jsonConfigData.contains("transitionSmoothing")){
+        configData.transitionSmoothing = jsonConfigData.at("transitionSmoothing");
       }
 
       if(jsonConfigData.contains("restoreToken")){
