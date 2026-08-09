@@ -12,6 +12,51 @@ Huenicorn is a free ambilight driver for Gnu/Linux.
 In other words, Huenicorn allows you to extend the colorful atmosphere of your computer screen to your Hue light bulbs in real-time.
 Huenicorn provides a simple web interface to assign specific portions of screen to the light bulbs you desire and save the settings for further entertainment sessions.
 
+## About this fork
+
+This is a fork of the upstream project at
+[gitlab.com/openjowelsofts/huenicorn](https://gitlab.com/openjowelsofts/huenicorn). All credit
+for Huenicorn itself goes to [OpenJowel](https://gitlab.com/openjowelsofts) — this fork exists to
+carry two patches that aren't merged upstream yet, developed and tested on Bazzite (Fedora
+Kinoite).
+
+**Full disclosure**: the two patches in this fork were written by [Claude](https://claude.com)
+(Anthropic's AI) working with bhill00 in an interactive session — investigating the root cause,
+writing the code, building/testing it (including against a real Helldivers 2 session under
+gamescope), and writing this README. Both commits are tagged `Co-Authored-By: Claude Sonnet 5`.
+Review the diffs accordingly.
+
+### 1. Works under gamescope (Steam Deck Game Mode / Steam's "Force use of Gamescope")
+
+Upstream Huenicorn black-screens when run under
+[gamescope](https://github.com/ValveSoftware/gamescope) — tracking issue:
+[openjowelsofts/huenicorn#20](https://gitlab.com/openjowelsofts/huenicorn/-/issues/20). Root
+cause is two independent bugs:
+
+- Gamescope sets `XDG_SESSION_TYPE=x11` for its child processes (for legacy X11 game
+  compatibility), so Huenicorn's grabber selection picks the X11 grabber, which captures the
+  nested Xwayland root window — not what gamescope actually composites.
+- Even when forced onto the Wayland/Pipewire grabber, its `xdg-desktop-portal` `ScreenCast`
+  negotiation fails, since gamescope doesn't run a portal `ScreenCast` backend.
+
+This fork detects `GAMESCOPE_WAYLAND_DISPLAY` (with priority over `XDG_SESSION_TYPE`) and, when
+present, skips the portal entirely: it connects straight to the local Pipewire socket and
+captures the Pipewire node gamescope itself exposes (named literally `"gamescope"`) — the same
+mechanism `obs-vkcapture`/`obs-gstreamer` use to stream Steam Deck Game Mode.
+
+Verified against a real Helldivers 2 session launched via Steam's "Force use of Gamescope"
+launch option, not just synthetic tests. See
+[commit c73b28d](https://github.com/bhill00/huenicornmods/commit/c73b28d) for the full patch.
+
+### 2. Transition smoothing (like Hue Sync's "intensity" slider)
+
+Upstream has no temporal damping — every color update snaps instantly to the newly measured
+color. This fork adds a global "Transition smoothing" slider (0-97%) in the web UI's Advanced
+Settings that eases each light toward its new color over time instead of snapping, matching how
+Hue Sync's intensity control behaves. Default is `0`, which exactly reproduces upstream's
+original (instant) behavior. See
+[commit 7f25926](https://github.com/bhill00/huenicornmods/commit/7f25926) for the full patch.
+
 ### Screenshot
 
 | ![Screenshot](screenshots/HuenicornFullWebUI.png) |
@@ -410,7 +455,8 @@ Additionnal information and news can be found on [Huenicorn.org](http://huenicor
 
 ## Authors
 
-OpenJowel
+OpenJowel (original Huenicorn). This fork's gamescope/smoothing patches: bhill00, written by
+Claude (Anthropic) — see "About this fork" above.
 
 ## License
 
